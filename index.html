@@ -306,6 +306,7 @@ ul.sched li.done .t{color:var(--muted);text-decoration:line-through}
       <button class="btn ghost" id="loadScribe">Load the Clinic Scribe build + improve plan (19 Oct – 1 Nov)</button>
       <button class="btn ghost" id="loadTemplate">Load the 18-day LegalSpy sprint</button>
       <button class="btn ghost" id="loadClients">Load the client-hunting plan</button>
+      <button class="btn ghost" id="loadPhases">Load the 3-phase plan (jobs + clients, from 30 Nov)</button>
     </div>
   </section>
 </div>
@@ -915,34 +916,139 @@ const SPRINT4_TEMPLATE = `## Day 1 · sound → measured transcript | Clinic Scr
 ## Day 9 · buffer + fixes | Clinic Scribe, Portfolio
 - Must: Fix the doctor's feedback, then switch to outreach mode in Settings`;
 
+
+
+// v10 (30 Nov 2026): one main focus at a time — phase 1 doctor demo, phase 2 shop window, phase 3 full reach + skills
+const PHASE_NAME = "Jobs + clients · 3 phases (from 30 Nov)";
+const PHASE_START = "2026-11-30"; // the night that starts on 30 Nov
+const PHASE_TEMPLATE = `## P1 · Fix list → Claude builds the batch | Phase 1 Doctor demo, Clinic Scribe
+- Must: Send Claude the full Clinic Scribe fix list from testing (logins, emails, pharmacy scanning, everything) — Claude builds it as one batch
+- Coding (week 1): 2 timed problems on strings / lists / dicts (Counter, defaultdict) + build a key-value store — send to Claude for marking
+- Reach: half volume this week — 5 deep applications (+ note to a person) + 5 volume + 10 connection requests
+
+## P1 · Test the batch on every role app | Phase 1 Doctor demo, Clinic Scribe
+- Must: Pull the batch on Mac + HP, run pytest -q, then test every role app end to end (desk, doctor, assistant, pharmacy, head doctor) — write down every mistake
+- Coding (week 1): 2 timed problems + key-value store → add transactions (begin / commit / abort)
+
+## P1 · Fix round 2 + demo script | Phase 1 Doctor demo, Clinic Scribe
+- Must: Last fixes, then write and rehearse a 10-minute demo: the problem → registration → live transcript → summary → dose → print → pharmacy → reports
+- Coding (week 1): 2 timed problems + key-value store → delete inside a transaction (tombstone) + tests that prove it
+
+## P1 · Demo to the doctor / hospital | Phase 1 Doctor demo, Clinic Scribe
+- Must: Give the demo (client-time block). Write her feedback as a list, ask for 10 visits to measure next
+- Coding (week 1): 2 timed problems + nested transactions — decide commit-to-parent vs commit-to-base and explain why
+
+## P1 · ROI measurement 1 — by hand | Phase 1 Doctor demo, ROI
+- Must: 10 normal visits timed WITHOUT the app: minutes for notes + prescription per child, any dose corrections
+- Coding (week 1): 2 timed problems (mixed) + rebuild the key-value store from a blank file without looking
+
+## P1 · ROI measurement 2 — with Clinic Scribe | Phase 1 Doctor demo, ROI
+- Must: 10 visits WITH the app, same timings → minutes saved per child and per day at her daily patient count
+- Coding (week 1): timed re-test of this week's 2 hardest problems
+
+## P1 · Testimonial + week review | Phase 1 Doctor demo, Review
+- Must: Ask the doctor for a 2-line testimonial or a 20-second video · Sunday review (count → find the leak → change ONE thing) · send Claude her feedback list
+
+## P2 · Portfolio ROI-first | Phase 2 Shop window, Portfolio
+- Must: Claude restructures the portfolio (before → after → result → testimonial, tech under "How it works"); you check every line · GA4 + Google Search Console + Bing Webmaster
+- Coding (week 2): OOP — classes, dataclass, composition vs inheritance: 2 timed problems + start an LRU cache
+- Reach: still half volume this week
+
+## P2 · 3 ATS CVs | Phase 2 Shop window, CV
+- Must: Three ready CVs — AI Engineer · ML / Data Scientist · Prompt & Eval Engineer — plain human wording, Clinic Scribe ROI numbers in the top bullets
+- Coding (week 2): 2 timed problems + LRU cache with tests
+
+## P2 · LinkedIn v2 + tracker sheet | Phase 2 Shop window, LinkedIn
+- Must: Headline, About, Featured (demo, case study, best post), Projects, Experience as independent AI engineer · tracker sheet with Jobs / People / Clients / Week tabs
+- Coding (week 2): 2 timed problems + rate limiter (token bucket) with tests
+
+## P2 · Zernio + target list | Phase 2 Shop window, Reach
+- Must: Zernio: connect LinkedIn + X, schedule the next 7 days of posts · target list: 30 companies (2–3 people each) + 20 doctors + 10 law chambers
+- Coding (week 2): 2 timed problems + rebuild the LRU cache from a blank file
+
+## P2 · Clinic Scribe case study + demo video | Phase 2 Shop window, Proof
+- Must: Case study (before → after → result → testimonial) + record the real demo video of you using the app
+- Coding (week 2): 2 timed problems (OOP)
+
+## P2 · Lawyer: LegalSpy update + testimonial | Phase 2 Shop window, Proof
+- Must: Call / visit the lawyer: show the update, ask his search time before vs now and searches per week, ask for a written or 20-second video testimonial → LegalSpy case study
+- Coding (week 2): timed re-test of the week's hardest problems
+
+## P2 · Proof post + week review | Phase 2 Shop window, Review
+- Must: Publish the Clinic Scribe case study as this week's proof post · Sunday review
+
+## P3 · Full reach starts + Upwork | Phase 3 Reach + skills, Reach
+- Must: Full volume from today (see the Reach block) · Upwork profile with 3 services: private document assistant (RAG) · Urdu / English speech-to-text + summaries · AI analytics agent
+- Coding (week 3): hashmap / two pointers / sliding window: 2 timed problems + retry with an idempotency key (no double refunds)
+
+## P3 · HACE check A — set-up | Phase 3 Reach + skills, HACE (secret)
+- Must: Claude writes the feasibility script (your OK first) · install Ollama + a small model · get 30 LongMemEval questions running · nothing about HACE in public
+- Coding (week 3): 2 timed problems + circuit breaker (closed → open → half-open) with tests
+
+## P3 · Clinic demos booked | Phase 3 Reach + skills, Clients
+- Must: Call 10 paediatricians / GPs from the list → book 5 short demos at their clinics · 3 Upwork proposals
+- Coding (week 3): 2 timed problems + request batcher (send at size N OR when the oldest has waited too long)
+
+## P3 · HACE check A — run | Phase 3 Reach + skills, HACE (secret)
+- Must: Run full history vs simple search vs HACE on the 30 questions, save every prompt, token count and answer
+- Coding (week 3): 2 timed problems + rebuild the batcher from a blank file
+
+## P3 · Clinic demo visits | Phase 3 Reach + skills, Clients
+- Must: Give the booked demos with the case study and ROI numbers · note objections and prices they mention · follow up everyone due
+- Coding (week 3): 2 timed problems (mixed)
+
+## P3 · HACE go / no-go | Phase 3 Reach + skills, HACE (secret)
+- Must: Read the results with Claude → GO: proper research starts (idea statement, related-work matrix) · NO-GO: that time goes to ML / DL
+- Coding (week 3): timed re-test of the week's hardest problems
+
+## P3 · Month review + next 30 days | Phase 3 Reach + skills, Review
+- Must: Month numbers (applications, replies, interviews, clients) → cut what doesn't work, double what does · ask Claude for the next 30-day plan`;
+
 const DEFAULT_HABITS = [
-  {id:"hp1", text:"Post 1 — learning post: finish + schedule for the morning (5–10 min, no more)", slot:"morning", start:"05:00", end:"05:10"},
-  {id:"hp2", text:"Post 2 — Day N project post: finish + schedule for 18:00 (5–10 min, no more)", slot:"morning", start:"10:30", end:"10:40"},
-  {id:"hs", text:"Shutdown: 3 lines in DECISIONS.md (what, why, what I rejected) · add today's concept to Revise · write tomorrow's 3 targets", slot:"evening", start:"15:10", end:"15:30"}
+  {id:"hp1", text:"Post 1 — learning post: finish + schedule in Zernio for the morning (10 min, no more)", slot:"morning", start:"08:30", end:"08:40"},
+  {id:"hp2", text:"Post 2 — Day N project post: finish + schedule in Zernio for 18:00 (10 min, no more)", slot:"morning", start:"08:40", end:"08:50"},
+  {id:"hs", text:"Shutdown: Evidence Log (what I did WITHOUT AI · the number · the link) · today's concept card into Revise · tracker sheet updated · tomorrow's 3 targets", slot:"evening", start:"14:50", end:"15:20"}
 ];
 // Night day: wake 23:00, sleep 16:00. Times are real clock times; anything from 00:00 to 16:59 is after midnight.
 // If you wake at another time, set it on Today and every block moves with it.
 // days = calendar weekdays the block falls on (0 Sun … 6 Sat); no days = every day
-// Totals: project 5 h · coding 3 h · ML 1.5 h · job hunt 2 h · revision 30 min · two posts 10 min each
+// v10 totals: main focus 4 h 45 · coding 1 h 30 + mock 45 min · reach 1 h 45 · learn 1 h 30 · client time 45 min · revision 20 min
+// If a night goes wrong keep only three: Coding, Main focus, Reach.
 const GYM_DAYS=[1,2,4,5,6], REST_DAYS=[0,3];
+const LOOP=" → the real-world loop: problem first → one lesson → apply to YOUR project and get one number → break it (when NOT to use it, what fails) → 3-min recording → concept card";
 const DEFAULT_ANCHORS = [
   {id:"w0", text:"Wake up · water · light food", start:"23:00", end:"23:15", icon:"sun"},
-  {id:"rv", text:"🔁 Revision — open the Revise tab, recall every due topic closed-book first, then check", start:"23:15", end:"23:45", icon:"brain"},
-  {id:"p1", text:"Project block 1 — Clinic Scribe: today's Must, you write the code, hardest part first, phone away", start:"23:45", end:"02:45", icon:"work"},
-  {id:"b1", text:"Break", start:"02:45", end:"03:00", icon:"break"},
-  {id:"c1", text:"Coding 1 — basics → OOP: concept + examples, then a 30-min timed problem", start:"03:00", end:"05:00", icon:"code"},
-  {id:"l1", text:"ML — ONE concept: learn 40 min, then 20-min closed-book test", start:"05:10", end:"06:15", icon:"brain"},
+  {id:"rv", text:"🔁 Start — Revise tab: due cards closed-book first · tracker: today's follow-ups", start:"23:15", end:"23:35", icon:"brain"},
+  {id:"cd", text:"🛠 Coding — YOU write it: 2 timed problems (30 min each, hint from Claude only after 15 min stuck) + today's small system from the plan · send for marking", start:"23:35", end:"01:05", icon:"code"},
+  {id:"b1", text:"Break", start:"01:05", end:"01:15", icon:"break"},
+  {id:"f1", text:"⭐ Main focus 1 — today's Must in the plan (one thing only, phone away)", start:"01:15", end:"03:45", icon:"work"},
+  {id:"b2", text:"Break", start:"03:45", end:"04:00", icon:"break"},
+  {id:"f2", text:"⭐ Main focus 2 — finish the Must, then send it to Claude for review", start:"04:00", end:"06:15", icon:"work"},
   {id:"r0", text:"Get ready for the gym", start:"06:15", end:"06:30", icon:"break"},
   {id:"g1", text:"Gym", start:"06:30", end:"07:50", icon:"gym", days:GYM_DAYS},
-  {id:"cu", text:"Catch-up slot — finish anything missed (never more than 1–2 days late)", start:"06:30", end:"07:50", icon:"work", days:[3]},
-  {id:"wt", text:"Weekly closed-book test — everything learned this week; failures go back into Revise", start:"06:30", end:"07:50", icon:"brain", days:[0]},
+  {id:"cu", text:"Catch-up — finish anything missed (never more than 1–2 days late)", start:"06:30", end:"07:50", icon:"work", days:[3]},
+  {id:"wt", text:"Weekly closed-book test on this week's cards + Sunday review (count → find the leak → change ONE thing) + check GA4 / Search Console", start:"06:30", end:"07:50", icon:"brain", days:[0]},
   {id:"m1", text:"Breakfast", start:"07:50", end:"08:30", icon:"meal"},
-  {id:"p2", text:"Project block 2 — Clinic Scribe: continue the Must, then send your work to Claude for review", start:"08:30", end:"10:30", icon:"work"},
-  {id:"o1", text:"Job hunt — 15 tailored applications + 10 direct messages + freelance proposals (tracker open)", start:"10:40", end:"12:40", icon:"send"},
-  {id:"m2", text:"Lunch + rest", start:"12:40", end:"13:40", icon:"meal"},
-  {id:"c2", text:"Coding 2 — timed practice problems, send for marking", start:"13:40", end:"14:40", icon:"code"},
-  {id:"l2", text:"ML recall — explain today's concept from memory, no notes", start:"14:40", end:"15:10", icon:"brain"},
-  {id:"z1", text:"Wind down · sleep 16:00 → 23:00", start:"15:30", end:"16:00", icon:"moon"}
+  {id:"cm", text:"💬 15 min of real comments on posts by people at target companies, doctors and founders", start:"08:50", end:"09:05", icon:"send"},
+  {id:"o1", text:"🎯 Reach (people are awake) — week 1–2: 5 deep applications + note to a person, 5 volume, 10 connections · from 14 Dec: 5 deep + 15 volume (3 ready CVs), 20 connections, 5 first messages, 5 researched emails, all follow-ups due · log everything in the sheet", start:"09:05", end:"10:50", icon:"send"},
+  {id:"b3", text:"Break", start:"10:50", end:"11:00", icon:"break"},
+  {id:"l1", text:"📊 Learn: EVALUATION — Manifold Evals course, one lesson · drill: Clinic Scribe labelled test set → find → measure → mitigate → gate"+LOOP, start:"11:00", end:"12:30", icon:"brain", days:[1]},
+  {id:"l2", text:"🛰 Learn: OBSERVABILITY — Agentic Ops Bootcamp, one step · drill: trace one Clinic Scribe request end to end, where did the time go?"+LOOP, start:"11:00", end:"12:30", icon:"brain", days:[2]},
+  {id:"l3", text:"☁️ Learn: AWS — DataCamp paid courses first while access lasts (Lambda → Strands Agents → Boto → Developing → Deploying → Monitoring → Security for Developers → Cloud Practitioner track → Bedrock), hands-on in the DataCamp Sandbox · later: Manifold DevOps (packages → pytest → Docker → GitHub Actions → AWS → CI/CD → Pulumi → MLOps) ending with FinSight live on AWS ($1 billing alarm, always clean up)"+LOOP, start:"11:00", end:"12:30", icon:"brain", days:[3]},
+  {id:"l4", text:"🧠 Learn: AI-ENGINEERING CONCEPT — next from the 22: tokenization · context limits · chunking · query rewriting · BM25 · hybrid + RRF · reranking · recall@k · structured outputs · tools / MCP · ReAct + step limits · checkpointing · retries + idempotency · circuit breaker · prompt injection · model routing · KV / prompt cache · quantization · batching · LLM judge · tracing · eval gate"+LOOP, start:"11:00", end:"12:30", icon:"brain", days:[4]},
+  {id:"l5", text:"🔬 Learn: ML / DL — your roadmap after word2vec → DL foundations → PyTorch → CNNs → transformers (roles like ImagineArt): learn → small notebook → closed-book test"+LOOP, start:"11:00", end:"12:30", icon:"brain", days:[5]},
+  {id:"l6", text:"🏗 Learn: SYSTEM DESIGN — one Think in Models scenario, timed, answered with your 9-part framework (constraints → architecture → boundaries → tools → failure modes → mitigations → trade-offs → CPSO → bonus), then scored by Claude", start:"11:00", end:"12:30", icon:"brain", days:[6]},
+  {id:"l0", text:"🔁 Learn: REVISION — every concept card from this week, closed-book, out loud · weak ones back into Revise", start:"11:00", end:"12:30", icon:"brain", days:[0]},
+  {id:"m2", text:"Lunch + rest", start:"12:30", end:"13:30", icon:"meal"},
+  {id:"k1", text:"🎤 Mock — AI-ASSISTED CODING round: fix a bug in your repo with a weak AI, talking out loud (frame → small prompts → review → your own test → explain)", start:"13:30", end:"14:15", icon:"code", days:[1]},
+  {id:"k2", text:"🎤 Mock — CODE / PR REVIEW round: review an old commit as if a stranger wrote it — bugs, slow code, what it should do vs what it does", start:"13:30", end:"14:15", icon:"code", days:[2]},
+  {id:"k3", text:"🎤 Mock — PROGRESSIVE BUILD round: 4 locked steps (store → transactions → nested → TTL), efficient from step 1", start:"13:30", end:"14:15", icon:"code", days:[3]},
+  {id:"k4", text:"🎤 Mock — AI SYSTEM DESIGN round: support agent with refunds / GPU batching / ingestion pipeline — questions first, then design, then what breaks at 1M users", start:"13:30", end:"14:15", icon:"code", days:[4]},
+  {id:"k5", text:"🎤 Mock — YOUR PROJECTS round: explain Clinic Scribe (STAR + numbers): why each decision, what failed, what you'd change", start:"13:30", end:"14:15", icon:"code", days:[5]},
+  {id:"k6", text:"🎤 Mock — FDE DECOMPOSITION + PRODUCT SENSE: vague business problem → outcomes → components → constraints → plan · where AI is needed and where it is not", start:"13:30", end:"14:15", icon:"code", days:[6]},
+  {id:"k0", text:"🎤 Mock — EVALUATION DESIGN round: 'how do you prove it works?' on one of your projects (find → measure → mitigate → gate)", start:"13:30", end:"14:15", icon:"code", days:[0]},
+  {id:"ct", text:"🤝 Client time (daytime) — calls / visits: doctor, lawyer, clinics · Upwork from week 3", start:"14:15", end:"14:50", icon:"send"},
+  {id:"z1", text:"Wind down · sleep 16:00 → 23:00", start:"15:20", end:"16:00", icon:"moon"}
 ];
 const BASE_WAKE=23*60;
 function dayMin(t){ const m=toMin(t); return m<17*60 ? m+1440 : m; } // clock time → minutes from the start of the day's date
@@ -953,7 +1059,7 @@ const PROJECT_TEXT={p1:"Project block 1 — Clinic Scribe: today's Must, you wri
 function anchorOn(a,k){ if(!a.days||!a.days.length) return true; const sm=dayMin(a.start)+(normWake(getWake(k))-BASE_WAKE);
   const d=keyToDate(k); d.setDate(d.getDate()+Math.floor(sm/1440)); return a.days.includes(d.getDay()); }
 function anchorsOn(k){ return (S.anchors||[]).filter(a=>anchorOn(a,k)); }
-const ROUTINE_VERSION = 9;
+const ROUTINE_VERSION = 10;
 const FINISH_START = "2026-11-06"; // the night that starts at 23:00 on 6 Nov (most of it falls on 7 Nov)
 // one-time update (v4): fixed timetable + the 2-week Clinic Scribe sprint. Older plans are paused, not deleted.
 function migrate(){
@@ -993,6 +1099,12 @@ function migrate(){
       if(ns.length) plan.start=addDays(FINISH_START, -(ns[0]-1)); }
     S.alerts=[];
     if(!S.reviews || !S.reviews.length) S.reviews=SEED_REVIEWS.map(r=>({id:uid(), topic:r[0], note:r[1], learned:FINISH_START, step:0, due:FINISH_START, history:[], mastered:false})); }
+  // v10: new routine (one main focus + coding, reach, learn rotation, mock rotation) and the 3-phase plan from 30 Nov.
+  //      Older plans are paused, never deleted; history, Revise cards and backups are kept.
+  if(v < 10){ S.habits=DEFAULT_HABITS.map(h=>({...h})); S.anchors=DEFAULT_ANCHORS.map(a=>({...a,days:a.days?[...a.days]:undefined}));
+    Object.entries(S.days||{}).forEach(([k,d])=>{ if(k>=PHASE_START){ delete d.wake; delete d.late; } }); S.settings.mode="project";
+    if(!S.plans.find(p=>p.name===PHASE_NAME)){ S.plans.forEach(p=>{ p.active=false; }); createPlan(PHASE_NAME, PHASE_START, PHASE_TEMPLATE); }
+    S.alerts=(S.alerts||[]).filter(a=>{ const t=S.tasks[a.taskId]; return t && (!t.planId || (planOf(t)||{}).active!==false); }); }
   S.routineV=ROUTINE_VERSION; saveLocal();
 }
 
@@ -1797,6 +1909,7 @@ function bind(){
   document.getElementById("pStart").value=todayKey();
   document.getElementById("loadScribe").onclick=()=>{ document.getElementById("pName").value=SPRINT3_NAME; document.getElementById("pStart").value=SPRINT3_START; document.getElementById("pText").value=SPRINT3_TEMPLATE; };
   document.getElementById("loadTemplate").onclick=()=>{ document.getElementById("pName").value="LegalSpy sprint"; document.getElementById("pText").value=SPRINT_TEMPLATE; };
+  document.getElementById("loadPhases").onclick=()=>{ document.getElementById("pName").value=PHASE_NAME; document.getElementById("pStart").value=PHASE_START; document.getElementById("pText").value=PHASE_TEMPLATE; };
   document.getElementById("loadClients").onclick=()=>{ document.getElementById("pName").value="Client hunting"; document.getElementById("pText").value=CLIENT_TEMPLATE; };
   document.getElementById("createPlan").onclick=()=>{
     const name=document.getElementById("pName").value.trim(), start=document.getElementById("pStart").value||todayKey(), text=document.getElementById("pText").value;
