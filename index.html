@@ -194,6 +194,15 @@ ul.sched li.done .t{color:var(--muted);text-decoration:line-through}
 .banner{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.88rem;margin-top:12px}
 .switch{display:flex;align-items:center;gap:10px;cursor:pointer}
 .switch input{width:20px;height:20px;accent-color:var(--done)}
+.wakebox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:0 0 12px;border-radius:12px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.35)}
+.wakebox.nudge{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.6)}
+.wakelbl{font-weight:700}
+.waketime{font-size:18px;padding:6px 10px;border-radius:10px;min-width:120px}
+.askback{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:999}
+.askbox{background:var(--card,#111827);color:inherit;border-radius:14px;padding:16px 18px;width:min(380px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.askbox h3{margin:0 0 8px}
+.asklbl{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-weight:600}
+.asklbl input{font-size:17px;padding:8px 10px;border-radius:10px}
 </style>
 </head>
 <body>
@@ -1619,13 +1628,12 @@ function renderSchedule(list){
     (t.tags||[]).slice(0, timeLabel?1:2).forEach(tag=>{ const s2=mk("span","tag",tag); s2.style.color=tagColor(tag); b.appendChild(s2); });
     tt.appendChild(b);
     if(openMenu===t.id){ const m=mk("div","menu");
-      [["Set time",()=>{ const v=prompt("Time for this task, like 10:30-11:30 (leave empty for no time)", t.start?`${t.start}-${t.end}`:(t.origStart?`${t.origStart}-${t.origEnd}`:""));
-          if(v===null) return; const mm=v.trim().match(/^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/);
-          if(!v.trim()){ t.start=null; t.end=null; } else if(mm){ t.start=pad5(mm[1]); t.end=pad5(mm[2]); } else alert("Use the format 10:30-11:30"); }],
+      [["Set time",async()=>{ const v=await uiAsk("Time for this task", [["From","time",t.start||t.origStart||""],["To","time",t.end||t.origEnd||""]], "Leave both empty for no time.");
+          if(!v) return; if(!v[0]&&!v[1]){ t.start=null; t.end=null; } else if(v[0]&&v[1]){ t.start=pad5(v[0]); t.end=pad5(v[1]); } }],
        ["Tomorrow",()=>{ t.date=addDays(current,1); }],["+2 days",()=>{ t.date=addDays(current,2); }],
-       ["Edit",()=>{ const v=prompt("Edit task", t.text); if(v && v.trim()) t.text=v.trim(); }],
+       ["Edit",async()=>{ const v=await uiAsk("Edit task", [["Task","text",t.text]]); if(v && v[0].trim()) t.text=v[0].trim(); }],
        ["Drop",()=>{ if(confirm("Drop this task? It won't come back.")) t.dropped=true; }]
-      ].forEach(([lbl,fn])=>{ const bt=mk("button","",lbl); bt.onclick=()=>{ fn(); openMenu=null; save(); renderAll(); }; m.appendChild(bt); });
+      ].forEach(([lbl,fn])=>{ const bt=mk("button","",lbl); bt.onclick=async()=>{ await fn(); openMenu=null; save(); renderAll(); }; m.appendChild(bt); });
       tt.appendChild(m); }
     const more=mk("button","more","⋯"); more.setAttribute("aria-label","More actions"); more.onclick=()=>{ openMenu = openMenu===t.id?null:t.id; renderToday(); };
     li.append(tm,cb,tt,more); return li;
@@ -1713,16 +1721,20 @@ function renderNowCard(){
   [15,30,60].forEach(mn=>{ const bt=mk("button","btn ghost small",`+${mn} min`); bt.onclick=()=>{ const d=day(); const from=(cur?cur.s:now);
       d.late = d.late && d.late.from<=from ? {from:d.late.from, by:d.late.by+mn} : {from, by:(d.late?d.late.by:0)+mn}; save(); renderAll(); }; late.appendChild(bt); });
   const dd0=S.days[current]||{}; const W=getWake(current);
-  const askWake=(txt)=>{ const r5=Math.round(nowMin()/5)*5; const v=prompt(txt, fromMin(W!==BASE_WAKE?W:r5));
-      if(v===null) return; const mm=v.trim().match(/^(\d{1,2}):(\d{2})$/); if(!mm){ alert("Use the format 14:00"); return; }
-      const d=day(); d.wake=Number(mm[1])*60+Number(mm[2]); delete d.late; save(); renderAll(); };
-  if(W===BASE_WAKE){ const anyTick=Object.values(dd0.blocks||{}).some(Boolean)||Object.values(dd0.habits||{}).some(Boolean);
-    const wb=mk("button", (now>BASE_WAKE+45 && !anyTick)?"btn small":"btn ghost small","Woke up at another time?");
-    wb.onclick=()=>askWake("What time did you wake up? (like 00:30)\nYour whole day moves by the same amount: every block keeps its full length. The next days keep this time until you change it.");
-    late.appendChild(wb); }
-  else { const cb=mk("button","btn ghost small",`Wake ${dm(W)} · change`); cb.onclick=()=>askWake("What time did you wake up today? (like 00:30)");
-    const rb=mk("button","btn ghost small","Back to 23:00 day"); rb.onclick=()=>{ day().wake=BASE_WAKE; save(); renderAll(); };
-    late.append(cb, rb); }
+  // v11: a proper wake-time control, always on screen. The old one used the browser's prompt box, which an
+  // installed app (phone or Mac) often does not show at all, so the time could not be changed.
+  const setWake=(m)=>{ const d=day(); d.wake=((m%1440)+1440)%1440; delete d.late; save(); renderAll(); };
+  const wk=mk("div","wakebox");
+  wk.appendChild(mk("span","wakelbl","⏰ I woke up at"));
+  const ti=document.createElement("input"); ti.type="time"; ti.step=300; ti.value=fromMin(W); ti.className="waketime"; ti.setAttribute("aria-label","Wake-up time");
+  const ok=mk("button","btn small","✓ Set"); ok.onclick=()=>{ const mm=(ti.value||"").match(/^(\d{1,2}):(\d{2})/); if(mm) setWake(Number(mm[1])*60+Number(mm[2])); };
+  ti.onkeydown=(e)=>{ if(e.key==="Enter") ok.click(); };
+  const nw=mk("button","btn ghost small","Just now"); nw.onclick=()=>setWake(Math.round(nowMin()/5)*5);
+  wk.append(ti, ok, nw);
+  if(W!==BASE_WAKE){ const rb=mk("button","btn ghost small","Back to 23:00 day"); rb.onclick=()=>{ day().wake=BASE_WAKE; save(); renderAll(); }; wk.appendChild(rb); }
+  const anyTick=Object.values(dd0.blocks||{}).some(Boolean)||Object.values(dd0.habits||{}).some(Boolean);
+  if(W===BASE_WAKE && now>BASE_WAKE+45 && !anyTick) wk.classList.add("nudge");
+  card.insertBefore(wk, card.firstChild);
   const dlate=S.days[current]&&S.days[current].late;
   if(dlate && dlate.by){ const r=mk("button","btn ghost small","Reset times"); r.onclick=()=>{ delete day().late; save(); renderAll(); }; late.appendChild(r); }
   card.appendChild(late);
@@ -1730,6 +1742,21 @@ function renderNowCard(){
     card.appendChild(mk("p","hint",`Day starts at ${dm(W)}: whole day moved ${sh<0?"earlier":"later"} by ${Math.floor(Math.abs(sh)/60)}h${Math.abs(sh)%60?" "+(Math.abs(sh)%60)+"m":""}, nothing skipped. Today ends at ${dm(2400+sh)}; sleep after that for 7 hours.`));
   }
   box.appendChild(card);
+}
+
+// v11: the app's own small window (the browser's prompt box often does not open in an installed app)
+function uiAsk(title, fields, note){
+  return new Promise(res=>{
+    const back=mk("div","askback"), box=mk("div","askbox"); back.appendChild(box);
+    box.appendChild(mk("h3","",title)); if(note) box.appendChild(mk("p","hint",note));
+    const ins=fields.map(([lbl,type,val])=>{ const l=mk("label","asklbl",lbl); const i=document.createElement("input"); i.type=type; i.value=val||""; if(type==="time") i.step=300; l.appendChild(i); box.appendChild(l); return i; });
+    const row=mk("div","row"); const no=mk("button","btn ghost small","Cancel"), ok=mk("button","btn small","Save"); row.append(no,ok); box.appendChild(row);
+    const done=(v)=>{ back.remove(); res(v); };
+    no.onclick=()=>done(null); ok.onclick=()=>done(ins.map(i=>i.value));
+    back.onclick=(e)=>{ if(e.target===back) done(null); };
+    ins.forEach(i=>i.onkeydown=(e)=>{ if(e.key==="Enter") ok.click(); if(e.key==="Escape") no.click(); });
+    document.body.appendChild(back); setTimeout(()=>ins[0]&&ins[0].focus(),30);
+  });
 }
 
 function renderAnchorEditor(){
